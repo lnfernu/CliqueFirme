@@ -11,9 +11,22 @@ static int silentLaunch(void){
     if(argv){silent=argc==2 && !lstrcmpiW(argv[1],L"--silencioso");LocalFree(argv);}
     return silent;
 }
+enum { RUN_CAPACITY=261 };
+static DWORD startupCommand(WCHAR command[RUN_CAPACITY]){
+    static const WCHAR tail[]=L"\" --silencioso";
+    DWORD n=GetModuleFileNameW(0,command+1,RUN_CAPACITY-1);
+    if(!n || n+1+ARRAYSIZE(tail)>RUN_CAPACITY)return 0;
+    command[0]=L'"';
+    for(unsigned i=0;i<ARRAYSIZE(tail);i++)command[n+1+i]=tail[i];
+    return (n+1+ARRAYSIZE(tail))*sizeof(WCHAR);
+}
 static int startupOn(void){
-    DWORD type=0,n=0;
-    return SHGetValueW(HKEY_CURRENT_USER,runKey,L"CliqueFirme",&type,0,&n)==0 && type==REG_SZ;
+    WCHAR expected[RUN_CAPACITY], stored[RUN_CAPACITY];
+    DWORD type=0, bytes=sizeof(stored), expectedBytes=startupCommand(expected);
+    if(!expectedBytes || SHGetValueW(HKEY_CURRENT_USER,runKey,L"CliqueFirme",&type,stored,&bytes))
+        return 0;
+    return type==REG_SZ && bytes==expectedBytes && stored[bytes/sizeof(WCHAR)-1]==0 &&
+        !lstrcmpiW(stored,expected);
 }
 static void check(int id,int on){CheckDlgButton(window,id,on?BST_CHECKED:BST_UNCHECKED);}
 static int checked(int id){return IsDlgButtonChecked(window,id)==BST_CHECKED;}
@@ -21,12 +34,10 @@ static void status(const char *s){SetDlgItemTextA(window,STATUS,s);}
 static void changeStartup(void){
     int result;
     if(checked(STARTUP)){
-        WCHAR command[261]; command[0]='"';
-        DWORD n=GetModuleFileNameW(0,command+1,245);
-        if(!n || n>=245){check(STARTUP,startupOn());status("Use uma pasta com caminho mais curto.");return;}
-        const WCHAR tail[]=L"\" --silencioso";
-        for(unsigned i=0;i<sizeof(tail)/sizeof(*tail);i++)command[1+n+i]=tail[i];
-        result=SHSetValueW(HKEY_CURRENT_USER,runKey,L"CliqueFirme",REG_SZ,command,(1+n)*sizeof(WCHAR)+sizeof(tail));
+        WCHAR command[RUN_CAPACITY];
+        DWORD bytes=startupCommand(command);
+        if(!bytes){check(STARTUP,0);status("Use uma pasta com caminho mais curto.");return;}
+        result=SHSetValueW(HKEY_CURRENT_USER,runKey,L"CliqueFirme",REG_SZ,command,bytes);
     }else{
         result=SHDeleteValueW(HKEY_CURRENT_USER,runKey,L"CliqueFirme");
         if(result==ERROR_FILE_NOT_FOUND)result=0;

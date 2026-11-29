@@ -1,4 +1,4 @@
-Clique Firme 1.4 | Windows x64
+Clique Firme 1.5 | Windows x64
 
 Primeira abertura
 Encerre a versão antiga usando Sair no ícone perto do relógio. Extraia o ZIP
@@ -42,15 +42,18 @@ Inicialização silenciosa
 Marque Iniciar com o Windows direto na bandeja. Essa opção é salva no ato.
 No próximo logon do seu usuário, o Windows abre o programa com as preferências
 salvas e só o ícone aparece. Para cancelar, desmarque a opção. Se mudar o EXE
-de pasta, desmarque e marque de novo no novo local para atualizar o caminho.
+de pasta, abra a nova cópia e marque a opção para registrar o caminho atual.
+Se o Windows tiver desabilitado o aplicativo, habilite CliqueFirme em
+Gerenciador de Tarefas > Inicializar.
 A opção inicia desligada e não exige administrador.
 
 Verificação
-4.130 eventos simulados no código de máquina do executável. Também foram
+Na versão 1.4, 4.130 eventos simulados no código de máquina do executável. Também foram
 exercitados os comandos do painel, a rejeição de tempos inválidos e o registro
 e remoção do comando de inicialização com caminho Unicode contendo espaço.
 As chamadas do Windows foram simuladas. Interface, logon e mouse físico
 ainda precisam de confirmação em uma sessão real do Windows.
 
 Fontes em fonte/. Recompilação opcional com MinGW-w64 x64:
-gcc -std=c11 -Os -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c -o CliqueFirme.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32
+windres -I fonte fonte/icone.rc -O coff -o icone.o
+gcc -std=c11 -Os -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c icone.o -s -o CliqueFirme.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32

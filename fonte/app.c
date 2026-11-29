@@ -3,7 +3,7 @@
 #include <shellapi.h>
 #include <shlwapi.h>
 #include "filter.h"
-enum { TRAY = WM_APP+1, SHORT=20, NORMAL=35, STRONG=55, PAUSE=101, HOLD=102, RIGHT=103, QUIT=104 };
+enum { TRAY = WM_APP+1, NORMAL=35, PAUSE=101, HOLD=102, RIGHT=103, QUIT=104 };
 static HWND window;
 static HINSTANCE module;
 static UINT gapRight=35, releaseGap=35;
@@ -136,6 +136,14 @@ static LRESULT CALLBACK mouse(int code,WPARAM message,LPARAM param){
     }
     return CallNextHookEx(hook,code,message,param);
 }
+enum { TRAY_RETRY = 3 };
+static void addTrayIcon(HWND w){
+    if(Shell_NotifyIconA(NIM_ADD,&tray)){
+        KillTimer(w,TRAY_RETRY);
+    }else{
+        SetTimer(w,TRAY_RETRY,2000,0);
+    }
+}
 static void tip(void){
     copy(tray.szTip,paused?"Clique Firme - pausado":"Clique Firme - ativo");
     Shell_NotifyIconA(NIM_MODIFY,&tray);
@@ -174,7 +182,9 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM a,LPARAM l){
         if(releases[b].pending && GetTickCount()-releases[b].released>=releaseGap)finishRelease(b);
         return 0;
     }
-    if(msg==recreated && recreated){Shell_NotifyIconA(NIM_ADD,&tray);return 0;}
+    if((msg==WM_TIMER && a==TRAY_RETRY) || (recreated && msg==recreated)){
+        addTrayIcon(w);return 0;
+    }
     if(msg==WM_DESTROY){
         if(bodyFont)DeleteObject(bodyFont);
         if(titleFont)DeleteObject(titleFont);
@@ -194,18 +204,20 @@ void start(void){
     loadSettings();
     module=GetModuleHandleA(0);
     WNDCLASSA wc={0}; wc.lpfnWndProc=proc;wc.hInstance=module;wc.lpszClassName="CliqueFirme.Painel";
+    wc.hIcon=LoadIconA(module,MAKEINTRESOURCEA(101));
     wc.hCursor=LoadCursorA(0,IDC_ARROW); wc.hbrBackground=(HBRUSH)(COLOR_BTNFACE+1);
     RegisterClassA(&wc);
     window=CreateWindowExA(0,wc.lpszClassName,"Clique Firme",WS_CLIPCHILDREN|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,
         CW_USEDEFAULT,CW_USEDEFAULT,484,585,0,0,module,0);
     recreated=RegisterWindowMessageA("TaskbarCreated");
     tray.cbSize=sizeof(tray);tray.hWnd=window;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
-    tray.uCallbackMessage=TRAY;tray.hIcon=LoadIconA(0,IDI_APPLICATION);copy(tray.szTip,paused?"Clique Firme - pausado":"Clique Firme - ativo");
-    if(!window || !Shell_NotifyIconA(NIM_ADD,&tray) || !(hook=SetWindowsHookExA(WH_MOUSE_LL,mouse,module,0))){
+    tray.uCallbackMessage=TRAY;tray.hIcon=(HICON)LoadImageA(module,MAKEINTRESOURCEA(101),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED);copy(tray.szTip,paused?"Clique Firme - pausado":"Clique Firme - ativo");
+    if(!window || !(hook=SetWindowsHookExA(WH_MOUSE_LL,mouse,module,0))){
         Shell_NotifyIconA(NIM_DELETE,&tray);
         if(!silentLaunch())MessageBoxA(0,"O filtro nao iniciou. Feche e abra novamente.","Clique Firme",MB_ICONERROR);
         ExitProcess(1);
     }
+    addTrayIcon(window);
     if(!silentLaunch())showPanel();
     MSG msg;
     while(GetMessageA(&msg,0,0,0)>0){if(!IsWindowVisible(window)||!IsDialogMessageA(window,&msg)){TranslateMessage(&msg);DispatchMessageA(&msg);}}
