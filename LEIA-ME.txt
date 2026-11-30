@@ -1,4 +1,4 @@
-Clique Firme 1.6 | Windows x64
+Clique Firme 1.6.2 experimental | Windows x64
 
 Primeira abertura
 Encerre a versão antiga usando Sair no ícone perto do relógio. Extraia o ZIP
@@ -50,13 +50,23 @@ Se o Windows tiver desabilitado o aplicativo, habilite CliqueFirme em
 Gerenciador de Tarefas > Inicializar.
 A opção inicia desligada e não exige administrador.
 
-Verificação
-Na versão 1.4, 4.130 eventos simulados no código de máquina do executável. Também foram
-exercitados os comandos do painel, a rejeição de tempos inválidos e o registro
-e remoção do comando de inicialização com caminho Unicode contendo espaço.
-As chamadas do Windows foram simuladas. Interface, logon e mouse físico
-ainda precisam de confirmação em uma sessão real do Windows.
+Revisão 1.6.2: preserva os recursos da 1.6 e as preferências existentes.
+O estabilizador tem limite de uma supressão a cada 12 ms e não suprime
+amostras consecutivas. Pode filtrar menos tremor que a 1.6.
+A proteção de arraste usa prazos na thread de entrada, sem WM_TIMER para
+as solturas. A saída tenta liberar solturas pendentes e remover o hook.
+Falha de SendInput, atraso detectado de soltura ou falha de comunicação
+provocam encerramento do filtro. O watchdog tem atalho Ctrl+Alt+F11 e
+monitora a thread de entrada independentemente do painel.
 
-Fontes em fonte/. Recompilação opcional com MinGW-w64 x64:
-windres -I fonte fonte/icone.rc -O coff -o icone.o
-gcc -std=c11 -Os -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c icone.o -s -o CliqueFirme.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32
+Compilação: execute COMPILAR.cmd. O script não inicia o EXE automaticamente.
+Resultado: build/CliqueFirme-teste.exe. É necessário MinGW-w64 x64.
+
+ATENÇÃO: a revisão não foi compilada para Windows nem testada em Windows
+neste ambiente. Testes portáteis não simulam todas as APIs Win32. SendInput
+pode falhar e uma falha de kernel pode impedir o encerramento. Não há garantia
+contra todos os travamentos. Valide em VM, sem inicialização automática, antes
+de usar no Windows principal. Teste separadamente cada recurso, ambos os
+botões, arraste, tremor, troca de configurações durante cliques, pausa,
+Ctrl+Alt+F11, encerramento normal e forçado, e ausência de processo residual.
+As preferências que a 1.6.1 sobrescreveu precisam ser ajustadas novamente.

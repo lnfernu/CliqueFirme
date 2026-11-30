@@ -55,18 +55,20 @@ static int jitterCandidate(const MSLLHOOKSTRUCT *m){
     return 0;
 }
 
-/* Never hold physical motion for a whole sequence of alternating samples. */
+/* Never suppress consecutive motion samples; at most one suppression per 12 ms.
+   This deliberately favors cursor responsiveness over maximum jitter rejection. */
+static DWORD lastSuppressed;
+static int haveSuppressed, previousSuppressed;
+static void resetPointer(void){
+    pointer=(PointerFilter){0};previousSuppressed=0;
+    /* Preserve the rate limit across button events and configuration changes. */
+}
 static int suppressMove(const MSLLHOOKSTRUCT *m){
-    static DWORD start;
-    static int suppressing;
-    if(!jitterCandidate(m)){
-        suppressing=0;
-        return 0;
+    int candidate=jitterCandidate(m);
+    if(!candidate){previousSuppressed=0;return 0;}
+    if(previousSuppressed || (haveSuppressed && m->time-lastSuppressed<12)){
+        previousSuppressed=0;return acceptPosition(m->pt);
     }
-    if(!suppressing){start=m->time;suppressing=1;}
-    if(m->time-start>=12){
-        suppressing=0;
-        return acceptPosition(m->pt);
-    }
+    haveSuppressed=1;previousSuppressed=1;lastSuppressed=m->time;
     return 1;
 }

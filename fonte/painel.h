@@ -91,14 +91,21 @@ static void showPanel(void){
         panelBuilt=1;
     }
     if(!IsWindowVisible(window)){refresh();status(paused?"Filtro desativado.":"Filtro ativo.");}
-    if(!emergencyKey)status("Atalho de saída ocupado. Use o X para encerrar.");
+    if(!emergencyKey)status("Atalho de saída indisponível.");
     ShowWindow(window,SW_RESTORE);SetForegroundWindow(window);
 }
 static int commit(Settings s){
-    if(SHSetValueA(HKEY_CURRENT_USER,key,"Painel2",REG_BINARY,&s,sizeof(s)))return 0;
+    if(InterlockedCompareExchange(&stopping,0,0))return 0;
     DWORD options=s.releaseMs | (s.rightOn<<16) | (s.dragOn<<17) |
                   (s.off<<18) | (s.pointerOn<<19) | (s.radius<<20);
-    SendMessageA(inputWindow,INPUT_CONFIG,MAKELONG(s.leftMs,s.rightMs),options);
+    DWORD_PTR ack=0;
+    if(!SendMessageTimeoutA(inputWindow,INPUT_CONFIG,MAKELONG(s.leftMs,s.rightMs),options,
+                            SMTO_ABORTIFHUNG|SMTO_BLOCK|SMTO_ERRORONEXIT,250,&ack) || ack!=1){
+        requestStop();PostMessageA(window,SAFETY_CLOSE,0,0);return 0;
+    }
+    if(SHSetValueA(HKEY_CURRENT_USER,key,"Painel2",REG_BINARY,&s,sizeof(s))){
+        requestStop();PostMessageA(window,SAFETY_CLOSE,0,0);return 0;
+    }
     stabilize=s.pointerOn;jitterRadius=s.radius;
     gap=s.leftMs;gapRight=s.rightMs;releaseGap=s.releaseMs;
     paused=s.off;right=s.rightOn;hold=s.dragOn;tip();
@@ -127,7 +134,7 @@ static void menu(void){
     UINT id=TrackPopupMenu(h,TPM_RETURNCMD|TPM_RIGHTBUTTON,pt.x,pt.y,0,window,0);
     DestroyMenu(h);PostMessageA(window,WM_NULL,0,0);
     if(id==OPEN_PANEL)showPanel();
-    if(id==QUIT)DestroyWindow(window);
+    if(id==QUIT){requestStop();DestroyWindow(window);}
     if(id==PAUSE){
         Settings s={gap,gapRight,releaseGap,right,hold,!paused,stabilize,jitterRadius};
         if(!commit(s))MessageBoxA(window,"Falha ao salvar a alteracao.","Clique Firme",MB_ICONERROR);

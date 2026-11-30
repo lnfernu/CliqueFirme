@@ -4,6 +4,8 @@
 
 **Utilitário gratuito e portátil para Windows x64 que ajuda a corrigir cliques duplos involuntários, solturas durante o arraste e tremores do ponteiro do mouse.**
 
+**1.6.2 experimental** · [Baixar pacote original com fontes e executável de teste x64](./downloads/CliqueFirme-1.6.2-fonte.zip?raw=true). Validação em uma sessão real do Windows pendente.
+
 [![Download Clique Firme 1.6](https://img.shields.io/badge/Download-Clique%20Firme%201.6-238636?style=for-the-badge&logo=windows)](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
 
 [Português](#português) · [English](#english) · [Releases](https://github.com/lnfernu/CliqueFirme/releases) · [Código-fonte / Source code](./fonte)
@@ -72,7 +74,7 @@ This software does not physically repair a broken mouse. Excessive debounce can 
 
 ## Downloads, source and verification
 
-- [Latest release / Versão atual: 1.6](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
+- [Download anterior / Previous download: 1.6](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
 - [Windows x64 ZIP](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
 - [Guide / Guia de uso e compilação](./LEIA-ME.txt)
 - [Source code / Código-fonte](./fonte)

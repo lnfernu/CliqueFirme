@@ -1,0 +1,23 @@
+name: Publicar Clique Firme 1.6.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publicar-1.6.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir pacote e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          asset=downloads/CliqueFirme-1.6.2-fonte.zip
+          echo "5d771e7a445d490dc01e211a3bb38ba40f824b12290842428e632b37e0121d53  $asset" | sha256sum -c -
+          gh release create v1.6.2 "$asset" --target "$GITHUB_SHA" --prerelease --title "Clique Firme 1.6.2 — experimental" --notes "Pacote original com fontes, testes e executável experimental Windows x64. Testes portáteis aprovados. Validação em sessão real do Windows pendente."
