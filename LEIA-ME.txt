@@ -1,4 +1,4 @@
-Clique Firme 1.5 | Windows x64
+Clique Firme 1.6 | Windows x64
 
 Primeira abertura
 Encerre a versão antiga usando Sair no ícone perto do relógio. Extraia o ZIP
@@ -24,8 +24,11 @@ longo também pode unir dois cliques intencionais ou atrasar o fim do arraste.
 Clique em Aplicar filtro para usar e salvar suas escolhas. Desmarque Ativar
 filtro e aplique para desligar. Pelo menu do botão direito no ícone, você também
 pode ativar ou desativar imediatamente e consultar a contagem da sessão.
-O X, minimizar e Ir para a bandeja recolhem o painel. Um clique no ícone
+O X e Alt+F4 encerram o programa. Minimizar e Ir para a bandeja recolhem o painel. Um clique no ícone
 reabre o painel. Sair, no menu do ícone, encerra o programa.
+
+Ctrl+Alt+F11 encerra o filtro, mesmo com o painel escondido, se o atalho estiver disponível.
+Pelo teclado, Win+R e taskkill /F /IM CliqueFirme.exe também permitem encerrar o processo.
 
 Estabilizador do ponteiro
 Marque Estabilizar o ponteiro e clique em Aplicar filtro. Comece com 2 pixels.

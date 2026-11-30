@@ -4,7 +4,7 @@
 
 **Utilitário gratuito e portátil para Windows x64 que ajuda a corrigir cliques duplos involuntários, solturas durante o arraste e tremores do ponteiro do mouse.**
 
-[![Download Clique Firme 1.5](https://img.shields.io/badge/Download-Clique%20Firme%201.5-238636?style=for-the-badge&logo=windows)](./downloads/CliqueFirme-1.5-Windows-x64.zip?raw=true)
+[![Download Clique Firme 1.6](https://img.shields.io/badge/Download-Clique%20Firme%201.6-238636?style=for-the-badge&logo=windows)](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
 
 [Português](#português) · [English](#english) · [Releases](https://github.com/lnfernu/CliqueFirme/releases) · [Código-fonte / Source code](./fonte)
 
@@ -23,7 +23,7 @@ O Clique Firme nasceu para ajudar a continuar usando um mouse com sinais de desg
 
 ### Download gratuito
 
-**Versão 1.5 para Windows x64:** [Baixar ZIP](./downloads/CliqueFirme-1.5-Windows-x64.zip?raw=true)
+**Versão 1.6 para Windows x64:** [Baixar ZIP](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
 
 1. Encerre uma versão anterior, se estiver aberta.
 2. Extraia o ZIP para uma pasta permanente.
@@ -31,7 +31,7 @@ O Clique Firme nasceu para ajudar a continuar usando um mouse com sinais de desg
 4. Para corrigir cliques duplicados, ajuste o intervalo do botão desejado. Em uma instalação nova, o filtro esquerdo começa com 35 ms.
 5. Para reduzir tremores, marque **Estabilizar o ponteiro**, comece com 2 pixels e clique em **Aplicar filtro**.
 
-O painel pode ser recolhido na bandeja do Windows. A inicialização com o Windows é opcional e não exige administrador. Consulte o [guia completo de uso e compilação](./LEIA-ME.txt) para conhecer os ajustes.
+O X encerra o aplicativo. Ctrl+Alt+F11 também encerra pela bandeja quando o atalho está disponível. O painel pode ser recolhido na bandeja do Windows. A inicialização com o Windows é opcional e não exige administrador. Consulte o [guia completo de uso e compilação](./LEIA-ME.txt) para conhecer os ajustes.
 
 ### Perguntas frequentes
 
@@ -56,7 +56,7 @@ Clique Firme is a portable mouse utility for Windows x64. It helps compensate fo
 
 ### Free download and quick start
 
-**[Download Clique Firme 1.5 for Windows x64](./downloads/CliqueFirme-1.5-Windows-x64.zip?raw=true)**
+**[Download Clique Firme 1.6 for Windows x64](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)**
 
 1. Exit an older running version, if applicable.
 2. Extract the ZIP to a permanent folder.
@@ -72,15 +72,15 @@ This software does not physically repair a broken mouse. Excessive debounce can 
 
 ## Downloads, source and verification
 
-- [Latest release / Versão atual: 1.5](./downloads/CliqueFirme-1.5-Windows-x64.zip?raw=true)
-- [Windows x64 ZIP](./downloads/CliqueFirme-1.5-Windows-x64.zip?raw=true)
+- [Latest release / Versão atual: 1.6](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
+- [Windows x64 ZIP](./downloads/CliqueFirme-1.6-Windows-x64.zip?raw=true)
 - [Guide / Guia de uso e compilação](./LEIA-ME.txt)
 - [Source code / Código-fonte](./fonte)
 
 SHA-256 do ZIP / ZIP SHA-256:
 
 ```
-fe0f292436c33dd3822a2a763f1050f96c3563237c232dc31dc64de603b396e0
+6337eff8e4ae8199d443ae3180b23a1b000b72b9188f198cc6d545dff294bda0
 ```
 
 Se o Clique Firme ajudar você, compartilhe o link com quem estiver enfrentando o mesmo problema. / If Clique Firme helps you, consider sharing the project with someone facing the same mouse problem.

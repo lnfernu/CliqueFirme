@@ -1,15 +1,20 @@
-/* Windows x64. All callbacks run on the single GUI thread. */
+/* Windows x64. The input thread owns the hook, drag timers and filter state. */
 #include <windows.h>
 #include <shellapi.h>
 #include <shlwapi.h>
 #include "filter.h"
 enum { TRAY = WM_APP+1, NORMAL=35, PAUSE=101, HOLD=102, RIGHT=103, QUIT=104 };
-static HWND window;
+static HWND window,inputWindow;
+static HANDLE inputReady;
+static BOOL emergencyKey;
+static volatile LONG repairs;
+typedef struct {DWORD leftMs,rightMs,releaseMs,rightOn,dragOn,off,pointerOn,radius;} Settings;
+static Settings active;
 static HINSTANCE module;
 static UINT gapRight=35, releaseGap=35;
 static HHOOK hook;
 static NOTIFYICONDATAA tray;
-static UINT recreated, gap=35, right, hold, paused, repairs;
+static UINT recreated, gap=35, right, hold, paused;
 static const char key[]="Software\\CliqueFirme";
 static Button buttons[2];
 #include "ponteiro.h"
@@ -34,7 +39,6 @@ static DWORD readOpt(const char *name,DWORD fallback){
     return SHGetValueA(HKEY_CURRENT_USER,key,name,&type,&v,&n)==0 && type==REG_DWORD && n==4?v:fallback;
 }
 
-typedef struct {DWORD leftMs,rightMs,releaseMs,rightOn,dragOn,off,pointerOn,radius;} Settings;
 static int validMs(unsigned n){return n>=1 && n<=500;}
 static void loadSettings(void){
     Settings s={0}; DWORD type=0,n=sizeof(s);
@@ -64,13 +68,13 @@ static UINT sendEdges(int b,int count){
 }
 static void clearPending(int b){
     releases[b].pending=0;
-    KillTimer(window,b+1);
+    KillTimer(inputWindow,b+1);
 }
 static void finishRelease(int b){
     if(releases[b].pending){
         /* If injection is unavailable, let the next physical release through. */
         if(sendEdges(b,1)!=1){
-            hold=0;
+            active.dragOn=0;
             clearPending(b);
             /* The application still holds the delivered down. Let a real up finish it. */
             buttons[b].cooldown=0;
@@ -83,51 +87,43 @@ static void finishRelease(int b){
     }
 }
 static LRESULT CALLBACK mouse(int code,WPARAM message,LPARAM param){
-    if(code==HC_ACTION && !paused){
+    if(code==HC_ACTION && !active.off){
         MSLLHOOKSTRUCT *m=(MSLLHOOKSTRUCT*)param;
-        if(stabilize){
+        if(active.pointerOn){
             if(message==WM_MOUSEMOVE){if(suppressMove(m))return 1;}
             else pointer.ready=0;
         }
-        if(message==WM_MOUSEMOVE && hold && !(m->flags&LLMHF_INJECTED)){
+        if(message==WM_MOUSEMOVE && active.dragOn && !(m->flags&LLMHF_INJECTED)){
             for(int i=0;i<2;i++)
                 if(buttons[i].down && !motion[i].dragging && !releases[i].pending &&
                    moved(m->pt,motion[i].origin))motion[i].dragging=1;
         }
         int b=(message==WM_RBUTTONDOWN || message==WM_RBUTTONUP);
         int press=(message==WM_LBUTTONDOWN || message==WM_RBUTTONDOWN);
-        if(!(m->flags & LLMHF_INJECTED) && (!b || right) &&
+        if(!(m->flags & LLMHF_INJECTED) && (!b || active.rightOn) &&
            (press || message==WM_LBUTTONUP || message==WM_RBUTTONUP)){
             Button *state=&buttons[b];
-            UINT clickGap=b?gapRight:gap;
+            UINT clickGap=b?active.rightMs:active.leftMs;
             Release *r=&releases[b];
-            if(hold && press && r->pending){
-                DWORD delta=m->time-r->released;
-                int newPosition=moved(m->pt,motion[b].lastUp);
-                if(!newPosition && delta < releaseGap){clearPending(b); ++repairs; return 1;}
-                if(newPosition || delta >= clickGap){
-                    UINT sent=sendEdges(b,2);
-                    clearPending(b);
-                    state->down=1;
-                    if(!sent){hold=0;return 1;}
-                    motion[b].origin=m->pt;motion[b].dragging=0;
-                    if(sent==2)return 1;
-                    return CallNextHookEx(hook,code,message,param);
-                }
-                finishRelease(b);
+            if(active.dragOn && press && r->pending){
+                /* Windows still sees the original down. Join the new physical press
+                   to that drag until its next up. Never inject from the hook. */
+                clearPending(b);
+                InterlockedIncrement(&repairs);
+                return 1;
             }
-            if(hold && !press && state->down && motion[b].dragging){
+            if(active.dragOn && !press && state->down && motion[b].dragging){
                 if(r->pending)return 1;
                 motion[b].lastUp=m->pt;
                 r->released=m->time;
-                if(SetTimer(window,b+1,releaseGap,0)){r->pending=1;return 1;}
+                if(SetTimer(inputWindow,b+1,active.releaseMs,0)){r->pending=1;return 1;}
                 clearPending(b);
             }
             if(press && state->cooldown && moved(m->pt,motion[b].lastUp))
                 state->cooldown=0;
             int ignored=state->ignored;
             if(filter(state,press,m->time,clickGap)){
-                if(press && !ignored)++repairs;
+                if(press && !ignored)InterlockedIncrement(&repairs);
                 return 1;
             }
             if(press){motion[b].origin=m->pt;motion[b].dragging=0;}
@@ -154,9 +150,53 @@ static void reset(void){
         buttons[i]=(Button){0};
     }
 }
+enum { INPUT_CONFIG=WM_APP+8, INPUT_STOP, INPUT_METRICS };
+static void stopInput(void){
+    if(hook){UnhookWindowsHookEx(hook);hook=0;}
+    reset();
+}
+static LRESULT CALLBACK inputProc(HWND w,UINT msg,WPARAM a,LPARAM l){
+    if(msg==INPUT_CONFIG){
+        reset();pointer.ready=0;
+        Settings next={LOWORD(a),HIWORD(a),LOWORD(l),(l>>16)&1,(l>>17)&1,
+                       (l>>18)&1,(l>>19)&1,(l>>20)&15};
+        if(validMs(next.leftMs) && validMs(next.rightMs) && validMs(next.releaseMs)
+           && next.radius>=1 && next.radius<=8)active=next;
+        return 0;
+    }
+    if(msg==INPUT_METRICS){readDragSize();return 0;}
+    if(msg==INPUT_STOP){stopInput();return 0;}
+    if(msg==WM_HOTKEY && a==1){
+        stopInput();
+        TerminateProcess(GetCurrentProcess(),0);
+        return 0;
+    }
+    if(msg==WM_TIMER && a>=1 && a<=2){
+        int b=(int)a-1;
+        if(releases[b].pending && GetTickCount()-releases[b].released>=active.releaseMs)finishRelease(b);
+        return 0;
+    }
+    return DefWindowProcA(w,msg,a,l);
+}
+static DWORD WINAPI runInput(void *unused){
+    (void)unused;
+    WNDCLASSA wc={0};
+    wc.lpfnWndProc=inputProc;wc.hInstance=module;wc.lpszClassName="CliqueFirme.Input";
+    if(RegisterClassA(&wc))
+        inputWindow=CreateWindowExA(0,wc.lpszClassName,"",0,0,0,0,0,HWND_MESSAGE,0,module,0);
+    if(inputWindow){
+        readDragSize();
+        hook=SetWindowsHookExA(WH_MOUSE_LL,mouse,module,0);
+        emergencyKey=RegisterHotKey(inputWindow,1,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,VK_F11);
+    }
+    SetEvent(inputReady);
+    MSG msg;
+    while(hook && GetMessageA(&msg,0,0,0)>0)DispatchMessageA(&msg);
+    return 0;
+}
 #include "painel.h"
 static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM a,LPARAM l){
-    if(msg==WM_SETTINGCHANGE)readDragSize();
+    if(msg==WM_SETTINGCHANGE && inputReady && inputWindow)PostMessageA(inputWindow,INPUT_METRICS,0,0);
     if(themeReady){
         if(msg==WM_ERASEBKGND){paintBackground(w,(HDC)a);return 1;}
         if(msg==WM_CTLCOLORSTATIC || msg==WM_CTLCOLORBTN || msg==WM_CTLCOLOREDIT)
@@ -168,7 +208,7 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM a,LPARAM l){
     }
     if(msg==OPEN_PANEL || (msg==TRAY && l==WM_LBUTTONUP)){showPanel();return 0;}
     if(msg==TRAY && (l==WM_RBUTTONUP || l==WM_CONTEXTMENU)){menu();return 0;}
-    if(msg==WM_CLOSE){ShowWindow(w,SW_HIDE);return 0;}
+    if(msg==WM_CLOSE){DestroyWindow(w);return 0;}
     if(msg==WM_SIZE && a==SIZE_MINIMIZED){ShowWindow(w,SW_HIDE);return 0;}
     if(msg==WM_COMMAND){
         switch((UINT)a & 65535){
@@ -177,18 +217,14 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM a,LPARAM l){
         case 2: ShowWindow(w,SW_HIDE);return 0;
         }
     }
-    if(msg==WM_TIMER && a>=1 && a<=2){
-        int b=(int)a-1;
-        if(releases[b].pending && GetTickCount()-releases[b].released>=releaseGap)finishRelease(b);
-        return 0;
-    }
     if((msg==WM_TIMER && a==TRAY_RETRY) || (recreated && msg==recreated)){
         addTrayIcon(w);return 0;
     }
     if(msg==WM_DESTROY){
         if(bodyFont)DeleteObject(bodyFont);
         if(titleFont)DeleteObject(titleFont);
-        reset(); UnhookWindowsHookEx(hook); Shell_NotifyIconA(NIM_DELETE,&tray);PostQuitMessage(0);return 0;
+        if(inputWindow)SendMessageTimeoutA(inputWindow,INPUT_STOP,0,0,SMTO_ABORTIFHUNG,250,0);
+        Shell_NotifyIconA(NIM_DELETE,&tray);PostQuitMessage(0);return 0;
     }
     return DefWindowProcA(w,msg,a,l);
 }
@@ -200,7 +236,6 @@ void start(void){
         if(!existing && !silentLaunch())MessageBoxA(0,"Encerre a versao anterior pelo icone e abra novamente.","Clique Firme",0);
         ExitProcess(0);
     }
-    readDragSize();
     loadSettings();
     module=GetModuleHandleA(0);
     WNDCLASSA wc={0}; wc.lpfnWndProc=proc;wc.hInstance=module;wc.lpszClassName="CliqueFirme.Painel";
@@ -212,11 +247,15 @@ void start(void){
     recreated=RegisterWindowMessageA("TaskbarCreated");
     tray.cbSize=sizeof(tray);tray.hWnd=window;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=TRAY;tray.hIcon=(HICON)LoadImageA(module,MAKEINTRESOURCEA(101),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED);copy(tray.szTip,paused?"Clique Firme - pausado":"Clique Firme - ativo");
-    if(!window || !(hook=SetWindowsHookExA(WH_MOUSE_LL,mouse,module,0))){
+    active=(Settings){gap,gapRight,releaseGap,right,hold,paused,stabilize,jitterRadius};
+    inputReady=CreateEventA(0,TRUE,FALSE,0);
+    HANDLE thread=(window && inputReady)?CreateThread(0,0,runInput,0,0,0):0;
+    if(!thread || WaitForSingleObject(inputReady,5000)!=WAIT_OBJECT_0 || !hook){
         Shell_NotifyIconA(NIM_DELETE,&tray);
         if(!silentLaunch())MessageBoxA(0,"O filtro nao iniciou. Feche e abra novamente.","Clique Firme",MB_ICONERROR);
         ExitProcess(1);
     }
+    CloseHandle(thread);
     addTrayIcon(window);
     if(!silentLaunch())showPanel();
     MSG msg;

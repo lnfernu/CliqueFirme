@@ -13,13 +13,13 @@ static int acceptPosition(POINT p){
     pointer.anchor=p;pointer.ready=1;
     return 0;
 }
-static int suppressMove(const MSLLHOOKSTRUCT *m){
+static int jitterCandidate(const MSLLHOOKSTRUCT *m){
     if(!pointer.ready || (m->flags&LLMHF_INJECTED) || buttons[0].down || buttons[1].down)
         return acceptPosition(m->pt);
 
     long long dx=(long long)m->pt.x-pointer.anchor.x;
     long long dy=(long long)m->pt.y-pointer.anchor.y;
-    int radius=(int)jitterRadius, outer=2*radius;
+    int radius=(int)active.radius, outer=2*radius;
     /* Bound both axes before squaring, including coordinates on secondary displays. */
     if(dx < -outer || dx > outer || dy < -outer || dy > outer)
         return acceptPosition(m->pt);
@@ -53,4 +53,20 @@ static int suppressMove(const MSLLHOOKSTRUCT *m){
     pointer.anchor=m->pt;
     if(noisy){pointer.reversals=0;}
     return 0;
+}
+
+/* Never hold physical motion for a whole sequence of alternating samples. */
+static int suppressMove(const MSLLHOOKSTRUCT *m){
+    static DWORD start;
+    static int suppressing;
+    if(!jitterCandidate(m)){
+        suppressing=0;
+        return 0;
+    }
+    if(!suppressing){start=m->time;suppressing=1;}
+    if(m->time-start>=12){
+        suppressing=0;
+        return acceptPosition(m->pt);
+    }
+    return 1;
 }

@@ -91,11 +91,14 @@ static void showPanel(void){
         panelBuilt=1;
     }
     if(!IsWindowVisible(window)){refresh();status(paused?"Filtro desativado.":"Filtro ativo.");}
+    if(!emergencyKey)status("Atalho de saída ocupado. Use o X para encerrar.");
     ShowWindow(window,SW_RESTORE);SetForegroundWindow(window);
 }
 static int commit(Settings s){
     if(SHSetValueA(HKEY_CURRENT_USER,key,"Painel2",REG_BINARY,&s,sizeof(s)))return 0;
-    reset();pointer.ready=0;
+    DWORD options=s.releaseMs | (s.rightOn<<16) | (s.dragOn<<17) |
+                  (s.off<<18) | (s.pointerOn<<19) | (s.radius<<20);
+    SendMessageA(inputWindow,INPUT_CONFIG,MAKELONG(s.leftMs,s.rightMs),options);
     stabilize=s.pointerOn;jitterRadius=s.radius;
     gap=s.leftMs;gapRight=s.rightMs;releaseGap=s.releaseMs;
     paused=s.off;right=s.rightOn;hold=s.dragOn;tip();
@@ -117,7 +120,7 @@ static void applyPanel(void){
 }
 static void menu(void){
     POINT pt;GetCursorPos(&pt);HMENU h=CreatePopupMenu();if(!h)return;
-    char label[64];wsprintfA(label,"Repetições filtradas: %u",repairs);
+    char label[64];wsprintfA(label,"Repetições filtradas: %u",(unsigned)InterlockedCompareExchange(&repairs,0,0));
     AppendMenuA(h,MF_GRAYED,0,label); AppendMenuA(h,0,OPEN_PANEL,"Abrir painel");
     AppendMenuA(h,0,PAUSE,paused?"Ativar filtro":"Desativar filtro");AppendMenuA(h,0,QUIT,"Sair");
     SetForegroundWindow(window);
