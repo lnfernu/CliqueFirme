@@ -98,18 +98,12 @@ static int commit(Settings s){
     if(InterlockedCompareExchange(&stopping,0,0))return 0;
     DWORD options=s.releaseMs | (s.rightOn<<16) | (s.dragOn<<17) |
                   (s.off<<18) | (s.pointerOn<<19) | (s.radius<<20);
-    DWORD_PTR ack=0;
-    if(!SendMessageTimeoutA(inputWindow,INPUT_CONFIG,MAKELONG(s.leftMs,s.rightMs),options,
-                            SMTO_ABORTIFHUNG|SMTO_BLOCK|SMTO_ERRORONEXIT,250,&ack) || ack!=1){
-        requestStop();PostMessageA(window,SAFETY_CLOSE,0,0);return 0;
-    }
-    if(SHSetValueA(HKEY_CURRENT_USER,key,"Painel2",REG_BINARY,&s,sizeof(s))){
-        requestStop();PostMessageA(window,SAFETY_CLOSE,0,0);return 0;
-    }
+    /* The independent watchdog still handles a genuinely stuck input thread. */
+    if(SendMessageA(inputWindow,INPUT_CONFIG,MAKELONG(s.leftMs,s.rightMs),options)!=1)return 0;
     stabilize=s.pointerOn;jitterRadius=s.radius;
     gap=s.leftMs;gapRight=s.rightMs;releaseGap=s.releaseMs;
     paused=s.off;right=s.rightOn;hold=s.dragOn;tip();
-    return 1;
+    return !SHSetValueA(HKEY_CURRENT_USER,key,"Painel2",REG_BINARY,&s,sizeof(s));
 }
 static void applyPanel(void){
     Settings s={0}; int ok;

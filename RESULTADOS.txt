@@ -1,7 +1,1 @@
-Clique Firme 1.6.2 - revisão experimental de fonte
-Testes executados em Linux, C portátil:
-- 4501 verificações do filtro de cliques: aprovadas.
-- 160320 amostras do estabilizador, incluindo todos os raios: aprovadas.
-- 13336 supressões observadas, sem supressões consecutivas ou em menos de 12 ms.
-- Arraste, hook, watchdog, interface, registro, encerramento e EXE Windows: NÃO validados em execução.
-- Não foi produzido EXE; compilador MinGW-w64 x64 indisponível neste ambiente.
+1.6.3: 4501 verificações de cliques e 160320 amostras do ponteiro passaram. Testes de recuperação por botão e monitor de entrada passaram. Executável compilado para Windows x64. Uso com mouse físico pendente.

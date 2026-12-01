@@ -3,6 +3,7 @@
 #include <shellapi.h>
 #include <shlwapi.h>
 #include "filter.h"
+#include "recuperacao.h"
 enum { TRAY = WM_APP+1, NORMAL=35, PAUSE=101, HOLD=102, RIGHT=103, QUIT=104 };
 static HWND window,inputWindow;
 static HANDLE inputReady, stopEvent, inputThread, watchdogReady, watchdogThread, shutdownComplete;
@@ -21,6 +22,7 @@ static Button buttons[2];
 #include "ponteiro.h"
 typedef struct { int pending; DWORD released, started, delay; } Release;
 static Release releases[2];
+static int recovering[2];
 typedef struct {POINT origin, lastUp; int dragging;} Motion;
 static Motion motion[2];
 static int dragX=4,dragY=4;
@@ -74,10 +76,10 @@ static void finishRelease(int b){
     DWORD released=releases[b].released;
     clearPending(b);
     if(SendInput(1,&edge,sizeof(edge))!=1){
-        /* UIPI or other injection failure: stop intercepting immediately. */
+        /* Forward this button until Windows receives a physical up. */
         buttons[b]=(Button){0};
-        OutputDebugStringA("CliqueFirme: release injection failed; stopping\n");
-        requestStop();return;
+        recovering[b]=1;
+        return;
     }
     buttons[b].down=0;buttons[b].cooldown=1;buttons[b].lastUp=released;
 }
@@ -112,10 +114,14 @@ static LRESULT CALLBACK mouse(int code,WPARAM message,LPARAM param){
         int press=(message==WM_LBUTTONDOWN || message==WM_RBUTTONDOWN);
         if((!b || active.rightOn) && (press || message==WM_LBUTTONUP || message==WM_RBUTTONUP)){
             Button *state=&buttons[b]; Release *r=&releases[b];
+            if(passUntilUp(&recovering[b],press))goto pass;
             if(active.dragOn && press && r->pending){
                 /* A late deadline must not keep merging new presses indefinitely. */
                 if(GetTickCount()-r->started>=r->delay){
-                    clearPending(b);requestStop();goto pass;
+                    clearPending(b);
+                    *state=(Button){0};
+                    recovering[b]=1;
+                    goto pass;
                 }
                 clearPending(b);InterlockedIncrement(&repairs);
                 if(allowed())return 1;
@@ -246,8 +252,7 @@ static DWORD WINAPI runWatchdog(void *unused){
     InterlockedExchange(&watchdogOK,emergencyKey?1:0);
     SetEvent(watchdogReady);
     if(!emergencyKey)return 1;
-    LONG last=InterlockedCompareExchange(&heartbeat,0,0);
-    ULONGLONG lastProgress=GetTickCount64();
+    InputMonitor monitor={InterlockedCompareExchange(&heartbeat,0,0),0};
     for(;;){
         DWORD r=MsgWaitForMultipleObjects(1,&stopEvent,FALSE,250,QS_ALLINPUT);
         if(r==WAIT_OBJECT_0)break;
@@ -258,8 +263,7 @@ static DWORD WINAPI runWatchdog(void *unused){
         if(InterlockedCompareExchange(&stopping,0,0))break;
         if(WaitForSingleObject(inputReady,0)==WAIT_OBJECT_0){
             LONG now=InterlockedCompareExchange(&heartbeat,0,0);
-            if(now!=last){last=now;lastProgress=GetTickCount64();}
-            else if(GetTickCount64()-lastProgress>=1500){requestStop();break;}
+            if(stalled(&monitor,now,r==WAIT_TIMEOUT)){requestStop();break;}
         }
     }
     UnregisterHotKey(0,1);
@@ -285,7 +289,7 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM a,LPARAM l){
     if(msg==OPEN_PANEL || (msg==TRAY && l==WM_LBUTTONUP)){showPanel();return 0;}
     if(msg==TRAY && (l==WM_RBUTTONUP || l==WM_CONTEXTMENU)){menu();return 0;}
     if(msg==WM_CLOSE || msg==SAFETY_CLOSE){requestStop();DestroyWindow(w);return 0;}
-    if(msg==WM_QUERYENDSESSION){requestStop();return TRUE;}
+    if(msg==WM_QUERYENDSESSION)return TRUE;
     if(msg==WM_ENDSESSION && a){requestStop();DestroyWindow(w);return 0;}
     if(msg==WM_SIZE && a==SIZE_MINIMIZED){ShowWindow(w,SW_HIDE);return 0;}
     if(msg==WM_COMMAND){

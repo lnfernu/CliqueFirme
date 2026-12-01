@@ -1,0 +1,36 @@
+name: Publicar Clique Firme 1.6.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publicar-1.6.3.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  iniciar-e-fechar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          Expand-Archive downloads/CliqueFirme-1.6.3-Windows-x64.zip -DestinationPath smoke
+          $app = Start-Process smoke/CliqueFirme/CliqueFirme.exe -PassThru
+          Start-Sleep -Seconds 8
+          $app.Refresh()
+          if ($app.HasExited -or $app.MainWindowTitle -ne 'Clique Firme') { throw "Falhou ao iniciar o painel" }
+          if (!$app.CloseMainWindow() -or !$app.WaitForExit(8000) -or $app.ExitCode -ne 0) { throw "Falhou ao encerrar" }
+  publicar:
+    needs: iniciar-e-fechar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir pacote e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          asset=downloads/CliqueFirme-1.6.3-Windows-x64.zip
+          echo "b475e820ce74682de371a12a2b72617b41dc949f3f67765066e293fcb0b29a3d  $asset" | sha256sum -c -
+          gh release create v1.6.3 "$asset" --target "$GITHUB_SHA" --prerelease --title "Clique Firme 1.6.3 — experimental" --notes "Correção de encerramentos durante o arraste e após pausas do sistema. Inclui executável Windows x64 e fontes. Validação com mouse físico pendente."

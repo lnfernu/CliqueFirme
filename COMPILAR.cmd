@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Clique Firme 1.6.2 - Compilacao
+title Clique Firme 1.6.3 - Compilacao
 cd /d "%~dp0" || goto patherror
 set "LOG=%CD%\COMPILACAO.log"
->"%LOG%" echo Clique Firme 1.6.2 - %DATE% %TIME%
+>"%LOG%" echo Clique Firme 1.6.3 - %DATE% %TIME%
 if errorlevel 1 goto patherror
 if not exist "fonte\app.c" goto missingfiles
 if not exist "fonte\icone.rc" goto missingfiles
@@ -27,10 +27,10 @@ set "RC=%ERRORLEVEL%"
 popd
 if not "%RC%"=="0" goto failed
 echo Compilando aplicativo...
-gcc -std=c11 -Os -Wall -Wextra -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c build/icone.o -s -o build/CliqueFirme-teste.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32 >>"%LOG%" 2>&1
+gcc -std=c11 -Os -Wall -Wextra -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c build/icone.o -s -o build/CliqueFirme.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32 >>"%LOG%" 2>&1
 if errorlevel 1 goto failed
-if not exist "build\CliqueFirme-teste.exe" goto failed
-echo Compilacao concluida. Binario experimental em build\CliqueFirme-teste.exe.
+if not exist "build\CliqueFirme.exe" goto failed
+echo Compilacao concluida. Binario experimental em build\CliqueFirme.exe.
 echo Nao executar no computador principal; validar em VM conforme LEIA-ME.txt.
 echo O script nao inicia o programa automaticamente.
 >>"%LOG%" echo Compilacao concluida.
