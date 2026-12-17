@@ -6,9 +6,3 @@ static int stalled(InputMonitor *m,long current,int fullWait){
     return m->missed>=6;
 }
 
-/* When Windows may still see a down, pass physical edges until its matching up. */
-static int passUntilUp(int *recovering,int press){
-    if(!*recovering)return 0;
-    if(!press)*recovering=0;
-    return 1;
-}

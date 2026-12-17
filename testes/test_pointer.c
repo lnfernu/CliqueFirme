@@ -14,21 +14,24 @@ static struct {unsigned radius;} active;
 #include "../fonte/ponteiro.h"
 int main(void){
     unsigned n=0, blocked=0;
+    (void)jitterRadius;(void)stabilize;
     for(unsigned r=1;r<=8;r++){
-        active.radius=r;resetPointer();haveSuppressed=0;
-        int prev=0,have=0;DWORD last=0;
+        active.radius=r;resetPointer();acceptPosition((POINT){0,0});
+        unsigned streak=0,local=0;
         for(DWORD t=0;t<20000;t++){
-            MSLLHOOKSTRUCT m={{(t%4<2)?0:1,0},0,t};
+            MSLLHOOKSTRUCT m={{(t%2)?1:-1,0},0,t};
             int b=suppressMove(&m);
-            if(b){assert(!prev);assert(!have||t-last>=12);have=1;last=t;blocked++;}
-            prev=b;n++;
+            if(b){assert(++streak<=4);blocked++;local++;}
+            else streak=0;
+            n++;
         }
-        assert(have);
+        assert(local>0);
         resetPointer();MSLLHOOKSTRUCT m={{100,100},0,20001};assert(!suppressMove(&m));
         m.pt.x+=100; m.time++;assert(!suppressMove(&m));
-        physical=1;for(int i=0;i<20;i++){m.time++;assert(!suppressMove(&m));n++;}physical=0;
+        m.pt.x++;m.time++;suppressMove(&m);m.pt.x++;m.time++;assert(!suppressMove(&m));
+        physical=1;for(int i=0;i<20;i++){m.time++;m.pt.x++;assert(!suppressMove(&m));n++;}physical=0;
         buttons[0].down=1;for(int i=0;i<20;i++){m.time++;assert(!suppressMove(&m));n++;}buttons[0].down=0;
+        m.flags=LLMHF_INJECTED;assert(!suppressMove(&m));
     }
-    printf("%u amostras verificadas; %u supressoes limitadas.\n",n,blocked);
-    return 0;
+    printf("%u amostras de ponteiro; %u supressoes.\n",n,blocked);
 }

@@ -1,17 +1,18 @@
-Clique Firme 1.6.3 experimental | Windows x64
+Clique Firme 1.7.0 experimental | Windows x64
 
 Primeira abertura
 Encerre a versão antiga usando Sair no ícone perto do relógio. Extraia o ZIP
 em uma pasta permanente e execute ABRIR.cmd ou CliqueFirme.exe. A abertura
 manual mostra o painel. A primeira execução aproveita as preferências da 1.0.
-Em uma instalação nova, o filtro esquerdo começa ativo com 35 ms.
+Em uma instalação nova, o filtro esquerdo começa ativo com 80 ms. O intervalo de soltura de arraste continua 35 ms.
+Preferências existentes são preservadas; 80 ms é apenas o padrão de instalação nova.
 
 Painel
 Defina o intervalo para cliques do botão esquerdo e, se desejar, marque o
 direito e escolha outro intervalo. Use valores inteiros de 1 a 500 ms.
 O programa bloqueia uma repetição que começa antes de terminar o intervalo
 contado desde a última soltura aceita. Ecos descartados não prolongam esse prazo.
-Se o ponto do próximo toque mudar além do limiar de arraste, ele é aceito. Tempos maiores podem absorver um segundo
+O movimento do cursor não cancela mais o intervalo de proteção. Tempos maiores podem absorver um segundo
 clique intencional. Movimento, roda, botão central e laterais passam normalmente.
 
 Ative a proteção de arraste se o mouse às vezes solta sozinho. O tempo de
@@ -35,8 +36,8 @@ Marque Estabilizar o ponteiro e clique em Aplicar filtro. Comece com 2 pixels.
 Ele filtra pequenas oscilações alternadas. Movimentos contínuos na mesma direção
 são liberados; um ajuste isolado muito pequeno pode ser retido. Use 1 pixel se
 achar a mira pesada. Experimente 3 ou 4 se ainda houver tremor. O limite é 8.
-O estabilizador começa desligado e respeita a pausa geral. Durante inversões rápidas e repetidas, o filtro considera até o dobro do raio
-e exige mais amostras na mesma direção antes de liberar o movimento fino.
+O estabilizador começa desligado e respeita a pausa geral. Durante inversões rápidas e repetidas, o filtro considera até o dobro do raio.
+A supressão é limitada a quatro amostras consecutivas ou 16 ms; movimentos coerentes e arrastes passam.
 Acima desse alcance, o movimento passa imediatamente. Arrastes seguem livres. Saltos grandes do sensor
 podem continuar visíveis. Ele atua sobre o ponteiro, sem alterar DPI ou driver.
 A versão lê os tempos da 1.2.1 na primeira abertura.
@@ -50,10 +51,41 @@ Se o Windows tiver desabilitado o aplicativo, habilite CliqueFirme em
 Gerenciador de Tarefas > Inicializar.
 A opção inicia desligada e não exige administrador.
 
-Revisão 1.6.3
-Se a confirmação de soltura atrasar ou o Windows recusar a soltura, o botão
-afetado volta a passar eventos físicos até a próxima soltura. Os outros
-filtros continuam ativos. O monitor aguarda seis intervalos consecutivos
-sem progresso da entrada. Ctrl+Alt+F11 continua encerrando o programa.
-O cancelamento de logoff mantém o aplicativo aberto.
-Para recompilar com MinGW-w64 x64, execute COMPILAR.cmd.
+Revisão 1.7.0
+O painel mostra contadores de bordas físicas recebidas, aceitas, bloqueadas,
+solturas adiadas, movimentos bloqueados e cliques recebidos no botão de teste.
+Os contadores de bordas não equivalem a cliques completos: um clique normal tem
+pressionamento e soltura. O botão de teste também pode ser ativado pelo teclado.
+A contagem do botão direito só avança quando o filtro direito está marcado.
+O indicador "Hook observado" indica que o hook recebeu eventos desde a instalação;
+não é uma garantia de que continua instalado a todo instante. Raw Input
+corrobora a atividade de botões; se houver sinais de ausência do hook,
+o programa tenta reinstalá-lo somente quando os botões estão soltos, com
+limite de frequência. Se Raw Input estiver indisponível, o painel indica
+monitoramento limitado. Não há injeção de cliques para testar a saúde.
+Uma falha na soltura de arraste tem até duas tentativas extras; se persistir,
+o próximo up físico libera o botão. Se o botão parecer preso, faça um clique
+físico completo e encerre com Ctrl+Alt+F11. SendInput tem limites de integridade.
+A proteção não filtra eventos injetados por outros programas, entrada de
+desktop seguro ou aplicativos que ignoram o fluxo de mouse convencional.
+A correção não distingue perfeitamente clique rápido intencional de defeito.
+Ajuste o tempo em pequenos passos e confirme duplo clique e arraste reais.
+
+Validação recomendada (Windows 10/11 x64, mouse físico)
+1. Feche a versão anterior pela bandeja; extraia em nova pasta.
+2. Execute ABRIR.cmd; confirme que o painel abre e o hook observa movimento.
+3. Se vinha usando 35 ms e ainda há duplicação, experimente 80 ms e aplique.
+4. Faça 30 cliques simples no botão de teste, esperando entre cada clique.
+   O total deve acompanhar o número de cliques intencionais.
+5. Teste cliques duplos intencionais, arraste e botão direito separadamente.
+6. Ative estabilização e teste movimento fino, arraste e movimentos longos.
+7. Teste pausa, reativação, minimizar, fechar, Ctrl+Alt+F11 e retomar após
+   suspensão. A inicialização com Windows é opcional; reconfigure o caminho
+   se o EXE mudou de pasta.
+8. Se houver problema, encerre e volte à versão anterior. As configurações
+   são compatíveis; alterações de valores feitas no painel são salvas.
+
+Compilar: COMPILAR.cmd (GCC/MinGW-w64 x64) e TESTAR.cmd para testes portáteis.
+O EXE fornecido é nativo x64, sem Python, sem DLLs externas à instalação do
+Windows; a compilação cruzada foi realizada, mas o teste físico de Windows
+ainda está pendente. Não substitui o driver do mouse.

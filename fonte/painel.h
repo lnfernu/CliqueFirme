@@ -1,7 +1,8 @@
 /* Configuration UI and current-user startup registration. */
 enum {OPEN_PANEL=WM_APP+2, ACTIVE=201,LEFT_MS,RIGHT_ON,RIGHT_MS,DRAG_ON,DRAG_MS,STARTUP,APPLY,STATUS};
 static const WCHAR runKey[]=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-enum {STABILIZE=212,RADIUS};
+enum {STABILIZE=212,RADIUS,DIAG,TEST_CLICK,TEST_RESET,DIAG_TIMER=4};
+static unsigned testClicks;
 static int panelBuilt;
 #include "aparencia.h"
 
@@ -69,6 +70,62 @@ static void refresh(void){
     SetDlgItemInt(window,LEFT_MS,gap,FALSE);SetDlgItemInt(window,RIGHT_MS,gapRight,FALSE);
     SetDlgItemInt(window,DRAG_MS,releaseGap,FALSE);
 }
+/* The diagnostic text uses the selected system font. Measure actual wrapped
+   height and place the test buttons below it, rather than overlaying line 5. */
+enum { DIAG_TOP=520, DIAG_WIDTH=438, DIAG_MIN_HEIGHT=108, DIAG_GAP=10 };
+static int lastDiagHeight;
+static void layoutDiagnostics(const char *text){
+    HWND diag=GetDlgItem(window,DIAG);
+    if(!diag)return;
+    int height=DIAG_MIN_HEIGHT;
+    HDC dc=GetDC(diag);
+    if(dc){
+        HFONT font=(HFONT)SendMessageA(diag,WM_GETFONT,0,0);
+        HGDIOBJ old=font?SelectObject(dc,font):0;
+        RECT measure={0,0,DIAG_WIDTH-8,0};
+        int measured=DrawTextA(dc,text,-1,&measure,DT_CALCRECT|DT_WORDBREAK|DT_NOPREFIX);
+        if(measured>0 && measured+12>height)height=measured+12;
+        if(old && old!=HGDI_ERROR)SelectObject(dc,old);
+        ReleaseDC(diag,dc);
+    }
+    if(height==lastDiagHeight)return;
+    lastDiagHeight=height;
+    int buttonY=DIAG_TOP+height+DIAG_GAP;
+    MoveWindow(diag,20,DIAG_TOP,DIAG_WIDTH,height,TRUE);
+    MoveWindow(GetDlgItem(window,TEST_CLICK),20,buttonY,184,28,TRUE);
+    MoveWindow(GetDlgItem(window,TEST_RESET),217,buttonY,130,28,TRUE);
+    RECT client,outer;
+    if(GetClientRect(window,&client) && GetWindowRect(window,&outer)){
+        int desired=buttonY+28+16;
+        int current=client.bottom-client.top;
+        if(current<desired){
+            int newHeight=(outer.bottom-outer.top)+(desired-current);
+            int y=outer.top;
+            MONITORINFO mi={0};mi.cbSize=sizeof(mi);
+            if(GetMonitorInfoA(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&mi) &&
+               y+newHeight>mi.rcWork.bottom){
+                y=mi.rcWork.bottom-newHeight;
+                if(y<mi.rcWork.top)y=mi.rcWork.top;
+            }
+            SetWindowPos(window,0,outer.left,y,outer.right-outer.left,newHeight,
+                         SWP_NOZORDER|SWP_NOACTIVATE);
+        }
+    }
+}
+static void updateDiagnostics(void){
+    char buf[512];
+    wsprintfA(buf,"%s | Rearmes: %u\r\n"
+        "E: %u receb. / %u aceitos / %u bloqueados\r\n"
+        "D: %u receb. / %u aceitos / %u bloqueados\r\n"
+        "Arraste: %u adiados / %u falhas / %u atrasos\r\n"
+        "Ponteiro: %u bloqueios | Cliques teste: %u",
+        engineStatus(),count(&hookRestarts),
+        count(&received[0]),count(&accepted[0]),count(&blocked[0]),
+        count(&received[1]),count(&accepted[1]),count(&blocked[1]),
+        count(&deferred[0])+count(&deferred[1]),count(&releaseErrors),count(&lateMerges),count(&pointerBlocked),testClicks);
+    layoutDiagnostics(buf);
+    SetDlgItemTextA(window,DIAG,buf);
+}
 static void showPanel(void){
     if(!panelBuilt){
         updateTheme(window);
@@ -83,16 +140,19 @@ static void showPanel(void){
         interval(DRAG_MS,"Tempo para confirmar a soltura",264);
         box(STABILIZE,"Estabilizar o ponteiro",304);
         interval(RADIUS,"Raio de tremor (1 a 8 pixels)",335);
-        widget("STATIC","Intervalos de 1 a 500 ms. Padrão de 35 ms.",0,HINT,22,384,419,24);
-        box(STARTUP,"Iniciar com o Windows direto na bandeja",420);
-        widget("BUTTON","Aplicar filtro",WS_TABSTOP|BS_OWNERDRAW,APPLY,20,465,142,36);
-        widget("BUTTON","Ir para a bandeja",WS_TABSTOP|BS_OWNERDRAW,2,174,465,156,36);
-        widget("STATIC","",0,STATUS,20,514,431,25);
+        widget("STATIC","Intervalos de 1 a 500 ms. Padrão novo: 80 ms (cliques).",0,HINT,22,376,419,24);
+        box(STARTUP,"Iniciar com o Windows direto na bandeja",408);
+        widget("BUTTON","Aplicar filtro",WS_TABSTOP|BS_OWNERDRAW,APPLY,20,441,142,36);
+        widget("BUTTON","Ir para a bandeja",WS_TABSTOP|BS_OWNERDRAW,2,174,441,156,36);
+        widget("STATIC","",0,STATUS,20,489,431,25);
+        widget("STATIC","",0,DIAG,20,DIAG_TOP,DIAG_WIDTH,DIAG_MIN_HEIGHT);
+        widget("BUTTON","Testar clique aqui",WS_TABSTOP|BS_PUSHBUTTON,TEST_CLICK,20,DIAG_TOP+DIAG_MIN_HEIGHT+DIAG_GAP,184,28);
+        widget("BUTTON","Zerar teste",WS_TABSTOP|BS_PUSHBUTTON,TEST_RESET,217,DIAG_TOP+DIAG_MIN_HEIGHT+DIAG_GAP,130,28);
         panelBuilt=1;
     }
-    if(!IsWindowVisible(window)){refresh();status(paused?"Filtro desativado.":"Filtro ativo.");}
+    if(!IsWindowVisible(window)){refresh();status(paused?"Filtro desativado.":"Filtro solicitado; veja diagnóstico.");}
     if(!emergencyKey)status("Atalho de saída indisponível.");
-    ShowWindow(window,SW_RESTORE);SetForegroundWindow(window);
+    updateDiagnostics();ShowWindow(window,SW_RESTORE);SetForegroundWindow(window);
 }
 static int commit(Settings s){
     if(InterlockedCompareExchange(&stopping,0,0))return 0;
@@ -117,7 +177,7 @@ static void applyPanel(void){
     s.pointerOn=checked(STABILIZE);
     s.off=!checked(ACTIVE);s.rightOn=checked(RIGHT_ON);s.dragOn=checked(DRAG_ON);
     if(!commit(s)){status("Falha ao salvar. Tente aplicar novamente.");return;}
-    status(paused?"Filtro desativado. Ajustes salvos.":"Filtro ativo. Ajustes aplicados.");
+    status(paused?"Filtro desativado. Ajustes salvos.":"Filtro solicitado. Ajustes aplicados.");
 }
 static void menu(void){
     POINT pt;GetCursorPos(&pt);HMENU h=CreatePopupMenu();if(!h)return;
@@ -132,6 +192,6 @@ static void menu(void){
     if(id==PAUSE){
         Settings s={gap,gapRight,releaseGap,right,hold,!paused,stabilize,jitterRadius};
         if(!commit(s))MessageBoxA(window,"Falha ao salvar a alteracao.","Clique Firme",MB_ICONERROR);
-        if(panelBuilt){check(ACTIVE,!paused);status(paused?"Filtro desativado.":"Filtro ativo.");}
+        if(panelBuilt){check(ACTIVE,!paused);status(paused?"Filtro desativado.":"Filtro solicitado; veja diagnóstico.");}
     }
 }

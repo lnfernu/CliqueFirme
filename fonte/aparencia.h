@@ -84,7 +84,7 @@ static void paintAction(DRAWITEMSTRUCT *d){
 static LRESULT controlColor(UINT msg,HDC dc,HWND child){
     int id=GetDlgCtrlID(child);
     COLORREF bg=msg==WM_CTLCOLOREDIT?field:
-        (id==TITLE || id==HINT || id==STARTUP || id==STATUS)?canvas:surface;
+        (id==TITLE || id==HINT || id==STARTUP || id==STATUS || id==DIAG)?canvas:surface;
     SetBkColor(dc,bg);SetTextColor(dc,(id==HINT||id==STATUS)?secondary:ink);
     return (LRESULT)brush(dc,bg);
 }

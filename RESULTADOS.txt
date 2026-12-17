@@ -1,1 +1,85 @@
-1.6.3: 4501 verificações de cliques e 160320 amostras do ponteiro passaram. Testes de recuperação por botão e monitor de entrada passaram. Executável compilado para Windows x64. Uso com mouse físico pendente.
+CLIQUE FIRME 1.7.0 EXPERIMENTAL — HOTFIX 1 (LAYOUT) — 17/12/2026
+Base: CliqueFirme-main.zip, versão 1.6.3 (commit indicado no ZIP: e2e9ce5296aad03d323e31978e92bfe0dc260d6c)
+SHA-256 da base: d6038841a700759d1be2d9f37f96a045dbe69b3ffe8cc4ea330fd62796926473
+SHA-256 do EXE: bbb5bef20c39742c5dda818581b32e1f04209e9cef517645fe484a94bad1a033
+
+AUDITORIA E RECONSTRUÇÃO
+- filter.h: estados por botão; supressão de bordas repetidas/malformadas;
+  nenhuma movimentação pode cancelar o debounce; uma sequência rejeitada
+  permanece rejeitada até seu up. Um up desconhecido inicial passa para
+  não prender um botão já pressionado antes da abertura.
+- app.c: motor único de cliques/arraste. Prazos usam aritmética unsigned
+  para wrap de 32 bits. Arraste preserva o down lógico durante a pausa
+  temporária; se uma nova pressão chega depois do prazo sem a soltura
+  ter sido processada, o próximo up físico fecha a sequência sem
+  adiar novamente. SendInput tem até duas tentativas extras fora do
+  hook; após falha persistente, a próxima soltura física libera o estado.
+- saude.h: Raw Input passivo; se três pacotes de botões forem observados
+  sem atividade no hook por pelo menos 500 ms desde o primeiro pacote,
+  marca suspeita. Tentativa de reinstalação somente com botões soltos
+  e sem soltura pendente, intervalo mínimo de 5 s entre rearme. A
+  indisponibilidade de Raw Input é informada. Nenhuma entrada de teste
+  é injetada. Não há API que confirme diretamente remoção silenciosa.
+- ponteiro.h: movimento coerente e arraste são liberados; supressão
+  limitada a quatro amostras consecutivas ou 16 ms, com raio adaptativo.
+  Nenhuma alteração de DPI, cursor ou driver.
+- painel.h/aparencia.h: mesmos controles e tema, com painel ampliado para
+  contadores de bordas e teste de cliques. Contadores são por sessão.
+- Segurança: watchdog, Ctrl+Alt+F11, encerramento e mutex de instância
+  preservados. Hook fica numa thread própria; sem I/O de arquivo no
+  callback. Novo monitor é complementar, não substitui o watchdog.
+- Compatibilidade: formatos de registro Painel2, Painel1 e valores
+  legados mantidos, inclusive inicialização com Windows. Novo padrão
+  de cliques de instalação limpa: 80 ms; arraste permanece 35 ms.
+  Configurações preexistentes não são sobrescritas automaticamente.
+- Fonte original e recursos do ícone preservados onde aplicável.
+  O ZIP portátil inclui fontes atuais, testes e scripts; não inclui
+  downloads históricos nem workflows de publicação do repositório.
+
+VALIDAÇÃO REALIZADA
+GCC Linux: quatro executáveis de testes, C11, -Wall -Wextra -Werror, -O2.
+Todos passaram:
+1. 4.501 verificações do filtro (inclui limites 1–500 ms e rollover).
+2. 2.112.658 passos de integração/estado e saúde, incluindo 131.072
+   sequências sintéticas de 16 bordas (2 modos) e casos explícitos.
+3. 160.320 amostras de ponteiro, 46.687 supressões na carga sintética,
+   movimento coerente, arraste e eventos injetados.
+4. Recuperação de arraste e watchdog: aprovado.
+As quatro suítes também passaram com UBSan, sem erros observados.
+Análise estática do app.c com GCC -fanalyzer: sem diagnósticos.
+Compilação cruzada: GCC MinGW-w64 14-posix, recurso de ícone, C11,
+-Os -Wall -Wextra -Werror, subsistema GUI, x86-64 PE32+. Sem avisos.
+Imports verificados: dwmapi.dll, GDI32.dll, KERNEL32.dll, SHELL32.dll,
+SHLWAPI.dll, USER32.dll, UxTheme.dll (bibliotecas do Windows).
+Não foram utilizados Python ou Qt como dependências do executável.
+O consumo real de CPU/RAM e latência não foram medidos.
+
+PENDÊNCIAS E LIMITES
+Não houve execução em Windows, mouse físico, validação de UI/DPI, UAC,
+suspensão ou integração real entre WH_MOUSE_LL e Raw Input. A máquina
+de estados foi executada em testes sintéticos; eles não simulam a API
+do Windows. O monitor é heurístico; raw/hook podem divergir e eventos
+de movimento não são usados como prova de remoção. Com ausência de
+atividade a saúde não é verificável. Uma aplicação que lê entrada
+bruta diretamente, múltiplos dispositivos, entrada injetada/sessão
+segura ou falhas de UIPI podem produzir comportamento diferente.
+Em caso de falha de SendInput, pode ser necessário novo clique físico
+para liberar o botão. Não há garantia de distinguir eco tardio de
+duplo clique intencional; ajustar intervalo é necessário por mouse.
+O novo estabilizador limita o bloqueio de movimento, não promete
+eliminar todo tremor. Validação física guiada no LEIA-ME.txt.
+A versão é experimental, não uma garantia de ausência de defeitos.
+Nenhuma publicação GitHub foi feita.
+
+REFERÊNCIAS TÉCNICAS (Microsoft Learn, consultadas 17/12/2026)
+https://learn.microsoft.com/windows/win32/winmsg/lowlevelmouseproc
+https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput
+https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getasynckeystate
+
+HOTFIX 1 — SOMENTE PAINEL
+Corrige a última linha do diagnóstico cortada. A altura do texto é
+medida com a fonte real; botões ficam abaixo com margem. Ajuste de
+altura da janela, se necessário. Nenhuma modificação no motor ou nas
+configurações. Comparação de fontes: apenas painel.h mudou.
+Recompilado sem avisos e quatro suítes de testes passaram novamente.
+Validação visual em Windows permanece pendente.
