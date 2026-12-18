@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Clique Firme 1.7.0 - Compilacao
+title Clique Firme 2.0.1 experimental - Compilacao
 cd /d "%~dp0" || goto patherror
 set "LOG=%CD%\COMPILACAO.log"
->"%LOG%" echo Clique Firme 1.7.0 - %DATE% %TIME%
+>"%LOG%" echo Clique Firme 2.0.1 experimental - %DATE% %TIME%
 if errorlevel 1 goto patherror
 if not exist "fonte\app.c" goto missingfiles
 if not exist "fonte\icone.rc" goto missingfiles
@@ -27,9 +27,17 @@ set "RC=%ERRORLEVEL%"
 popd
 if not "%RC%"=="0" goto failed
 echo Compilando aplicativo...
-gcc -std=c11 -Os -Wall -Wextra -Werror -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c build/icone.o -s -o build/CliqueFirme.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32 >>"%LOG%" 2>&1
+gcc -std=c11 -Os -Wall -Wextra -Werror -fexec-charset=CP1252 -mwindows -nostartfiles -Wl,-e,start fonte/app.c build/icone.o -s -o build/CliqueFirme.exe -luser32 -lgdi32 -ldwmapi -luxtheme -lshell32 -lshlwapi -lkernel32 -ladvapi32 >>"%LOG%" 2>&1
 if errorlevel 1 goto failed
 if not exist "build\CliqueFirme.exe" goto failed
+pushd "fonte" || goto failed
+windres -I . launcher.rc -O coff -o "..\build\launcher.o" >>"%LOG%" 2>&1
+set "RC=%ERRORLEVEL%"
+popd
+if not "%RC%"=="0" goto failed
+gcc -std=c11 -Os -Wall -Wextra -Werror -mwindows -nostartfiles -Wl,-e,start fonte/launcher.c build/launcher.o -s -o build/CliqueFirmeLauncher.exe -luser32 -lshell32 -lshlwapi -lkernel32 >>"%LOG%" 2>&1
+if errorlevel 1 goto failed
+if not exist "build\CliqueFirmeLauncher.exe" goto failed
 echo Compilacao concluida. Binario experimental em build\CliqueFirme.exe.
 echo Nao executar no computador principal; validar em VM conforme LEIA-ME.txt.
 echo O script nao inicia o programa automaticamente.

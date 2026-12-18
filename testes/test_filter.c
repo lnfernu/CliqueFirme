@@ -10,8 +10,8 @@ int main(void){
         assert(filter(&b,0,1010,gap)==0);
         assert(filter(&b,1,1010+gap-1,gap)==1);
         assert(filter(&b,0,1010+gap-1,gap)==1);
-        assert(filter(&b,1,1010+gap,gap)==0);
-        assert(filter(&b,0,1020+gap,gap)==0);
+        assert(filter(&b,1,1010+burstLimit(gap),gap)==0);
+        assert(filter(&b,0,1020+burstLimit(gap),gap)==0);
         cases+=6;
         b=(Button){0};
         assert(filter(&b,1,UINT_MAX-3,gap)==0);

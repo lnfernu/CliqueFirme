@@ -1,92 +1,32 @@
-# Clique Firme | Mouse Double Click Fix & Pointer Stabilizer for Windows
+# Clique Firme 2.0.1 — Precision Fusion
 
-**Free portable Windows x64 utility to reduce unwanted mouse double-clicks, accidental drag releases and small pointer jitter caused by worn or unstable mice.**
+Utilitário portátil para Windows x64, escrito em C nativo, que filtra cliques repetidos indesejados e estabiliza o ponteiro de mouses com sinais de desgaste.
 
-**Utilitário gratuito e portátil para Windows x64 que ajuda a corrigir cliques duplos involuntários, solturas durante o arraste e tremores do ponteiro do mouse.**
+## Download
 
-**1.7.0 Hotfix 1 experimental** · [Notas da versão](https://github.com/lnfernu/CliqueFirme/releases/tag/v1.7.0-hotfix1)
+[Baixar a versão atual nas Releases](https://github.com/lnfernu/CliqueFirme/releases/tag/v2.0.1).
 
-[![Download Clique Firme 1.7.0 Hotfix 1](https://img.shields.io/badge/Download-Clique%20Firme%201.7.0%20Hotfix%201-238636?style=for-the-badge&logo=windows)](./downloads/CliqueFirme-1.7.0-hotfix1-layout-Windows-x64.zip?raw=true)
+Extraia o ZIP inteiro, encerre a versão anterior pela bandeja e execute `ABRIR.cmd`. Confirme a solicitação normal de administrador do Windows. Não precisa de Python, instalador ou compilação.
 
-[Português](#português) · [English](#english) · [Releases](https://github.com/lnfernu/CliqueFirme/releases) · [Código-fonte / Source code](./fonte)
+## Recursos
 
-**Atualização / Update:** motor de debounce reconstruído, monitoramento do hook, diagnóstico ao vivo e teste de cliques; Hotfix 1 corrige o espaço do diagnóstico. Preferências anteriores preservadas. / Rebuilt debounce engine, hook monitoring, live diagnostics and click test; Hotfix 1 fixes the diagnostic layout. Existing preferences are preserved.
+- Filtros independentes por botão, proteção de arraste e recuperação de falhas de soltura.
+- Cinco perfis de estabilização, incluindo Precision Fusion, com ajuste de raio e calibração individual opcional.
+- Diagnóstico dos cliques e movimentos, teste local, contadores e exportação manual de log.
+- Configurações anteriores compatíveis, monitoramento do hook, tema e inicialização automática opcional.
+- O X, Alt+F4 e minimizar ocultam a janela sem interromper o filtro quando o ícone da bandeja está disponível. Clique no ícone para reabrir; botão direito → Sair encerra normalmente. Ctrl+Alt+F11 permanece como saída de emergência.
+- A execução do filtro exige elevação normal via UAC. Se usar a inicialização automática, reconfigure a opção na nova pasta. Ao entrar no Windows, a autorização será solicitada; negar impede o início do filtro.
 
-[Relatório de testes / Test report](./RESULTADOS.txt) · [SHA-256](./downloads/CliqueFirme-1.7.0-hotfix1-layout-Windows-x64.zip.sha256)
+## Calibrar
 
-## Português
+Selecione Precision Fusion, marque Estabilizar o ponteiro e aplique. Use Calibrar: mantenha o mouse parado na fase de repouso (2 s de preparo + 8 s); depois, faça movimentos finos voluntários na segunda fase (2 s de preparo + 8 s). O filtro de cliques e arraste continua durante a calibração. Se houver sugestão de raio, avalie-a e aplique manualmente. Compare os perfis nas mesmas condições e mantenha o que funciona melhor para seu mouse.
 
-### Seu mouse dá clique duplo sozinho ou o ponteiro fica tremendo?
+## Limites e validação
 
-O Clique Firme nasceu para ajudar a continuar usando um mouse com sinais de desgaste, sem precisar comprar outro imediatamente. Ele filtra eventos de entrada por software, sem alterar o DPI ou o driver do mouse.
+O programa não aumenta DPI físico, polling USB nem reconstrói informação perdida pelo sensor. A calibração é uma heurística e pode confundir ruído e movimento intencional; não há garantia de compatibilidade universal. A temporização de callbacks não é uma medição da latência do hardware.
 
-| Problema | Recurso |
-| --- | --- |
-| Um clique vira dois | Filtro de cliques repetidos (debounce) |
-| Botão direito dispara repetidamente | Filtro independente para o botão direito |
-| Mouse solta arquivos durante o arraste | Proteção de arraste |
-| Cursor tremendo ou pulando em pequenos movimentos | Estabilizador adaptativo do ponteiro |
+A compilação cruzada x64 e dez suítes portáteis C passaram na entrega 2.0.1. O usuário relatou melhora perceptível em uso real. Não houve validação formal independente no Windows de UAC, bandeja, login, latência ou compatibilidade geral. Consulte [RESULTADOS-2.0.1.txt](RESULTADOS-2.0.1.txt).
 
-### Download gratuito
+## Código e testes
 
-**Versão 1.7.0 Hotfix 1 para Windows x64:** [Baixar ZIP](./downloads/CliqueFirme-1.7.0-hotfix1-layout-Windows-x64.zip?raw=true)
-
-1. Encerre uma versão anterior, se estiver aberta.
-2. Extraia o ZIP para uma pasta permanente.
-3. Execute **ABRIR.cmd** ou **CliqueFirme.exe**.
-4. Para corrigir cliques duplicados, ajuste o intervalo do botão desejado. Em uma instalação nova, o filtro esquerdo começa com 80 ms.
-5. Para reduzir tremores, marque **Estabilizar o ponteiro**, comece com 2 pixels e clique em **Aplicar filtro**.
-
-O X encerra o aplicativo. Ctrl+Alt+F11 também encerra pela bandeja quando o atalho está disponível. O painel pode ser recolhido na bandeja do Windows. A inicialização com o Windows é opcional e não exige administrador. Consulte o [guia completo de uso e compilação](./LEIA-ME.txt) para conhecer os ajustes.
-
-### Perguntas frequentes
-
-- **Resolve clique duplo involuntário?** O filtro pode reduzir cliques repetidos em intervalos curtos. Valores altos podem afetar duplos cliques intencionais.
-- **Resolve mouse tremendo?** O estabilizador reduz pequenas oscilações alternadas do ponteiro. Saltos grandes do sensor podem continuar visíveis.
-- **Corrige o defeito físico?** Não. O programa compensa sintomas por software; não repara componentes danificados.
-- **É gratuito?** Sim, o download está disponível gratuitamente.
-
-## English
-
-### Does your mouse double-click on its own, jitter or release while dragging?
-
-Clique Firme is a portable mouse utility for Windows x64. It helps compensate for common symptoms of worn mouse switches and unstable pointer movement without changing mouse DPI or drivers.
-
-### Features
-
-- Adjustable mouse debounce filter for unwanted double-clicks and mouse button chatter.
-- Independent left and right button filtering.
-- Drag protection against accidental button release.
-- Adaptive pointer stabilization for small alternating movements (mouse jitter).
-- System tray controls and optional startup with Windows.
-
-### Free download and quick start
-
-**[Download Clique Firme 1.7.0 Hotfix 1 for Windows x64](./downloads/CliqueFirme-1.7.0-hotfix1-layout-Windows-x64.zip?raw=true)**
-
-1. Exit an older running version, if applicable.
-2. Extract the ZIP to a permanent folder.
-3. Run **ABRIR.cmd** or **CliqueFirme.exe**.
-4. Set the click filtering interval for the affected button. Fresh installations start with a 80 ms left-button filter.
-5. For pointer jitter, enable **Estabilizar o ponteiro** (stabilize pointer), start with 2 pixels, then select **Aplicar filtro** (apply filter).
-
-The current interface and [full guide](./LEIA-ME.txt) are in Portuguese. The settings are adjustable, and startup with Windows is optional.
-
-### Limitations
-
-This software does not physically repair a broken mouse. Excessive debounce can suppress intentional clicks, and large sensor jumps may remain visible. Adjust settings to suit your mouse.
-
-## Downloads, source and verification
-
-- [Versão atual / Current download: 1.7.0 Hotfix 1](./downloads/CliqueFirme-1.7.0-hotfix1-layout-Windows-x64.zip?raw=true)
-- [Windows x64 ZIP](./downloads/CliqueFirme-1.7.0-hotfix1-layout-Windows-x64.zip?raw=true)
-- [Guide / Guia de uso e compilação](./LEIA-ME.txt)
-- [Source code / Código-fonte](./fonte)
-
-SHA-256 do ZIP / ZIP SHA-256:
-
-```
-a7b67570ba7b4d75a73047833ae431aac8f8df26ba713af3896bb6a5a588bc6f
-```
-
-Se o Clique Firme ajudar você, compartilhe o link com quem estiver enfrentando o mesmo problema. / If Clique Firme helps you, consider sharing the project with someone facing the same mouse problem.
+`fonte/` contém o código nativo e os recursos; `testes/` tem as suítes de regressão, inclusive referência comparativa do algoritmo. `COMPILAR.cmd` usa MinGW-w64 x64; `TESTAR.cmd` executa as suítes. Os EXEs atuais estão em `build/`. O histórico anterior permanece no Git e nas releases existentes.

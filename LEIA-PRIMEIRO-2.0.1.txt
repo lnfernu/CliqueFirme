@@ -1,0 +1,21 @@
+CLIQUE FIRME 2.0.1 PRECISION FUSION — HOTFIX BANDEJA/UAC
+Extraia o ZIP completo em pasta separada. Encerre a versao anterior pelo
+icone perto do relogio. Execute ABRIR.cmd e confirme a solicitacao normal
+do Windows. Nao precisa compilar. O executavel build\CliqueFirme.exe
+tambem exige administrador quando aberto diretamente.
+O X, Alt+F4, minimizar e Ir para a bandeja ocultam a janela sem desligar
+o filtro. Clique no icone para reabrir. Para encerrar normalmente,
+clique com direito no icone perto do relogio e escolha Sair.
+Ctrl+Alt+F11 continua como saida de emergencia; desligamento do Windows
+e watchdog continuam funcionando. Se a bandeja nao estiver disponivel,
+o painel nao sera ocultado pelo X.
+A inicializacao automatica utiliza o lancador nativo asInvoker e pede
+autorizacao UAC ao entrar no Windows. Se negar, o filtro nao inicia.
+Caso ja usasse inicializacao automatica, marque novamente a opcao
+no painel da nova versao para atualizar o caminho. Nenhuma tarefa
+agendada elevada, desativacao de UAC ou permissao oculta e criada.
+Nao alteramos o motor de cliques, Fusion, calibracao ou configuracoes
+de filtro. Consulte README.md para essas funcoes.
+Testes automatizados e compilacao cruzada: RESULTADOS-2.0.1.txt.
+Uso real: usuario relatou melhora de cliques e tremores; validacao
+formal de bandeja, UAC, login e compatibilidade continua pendente.

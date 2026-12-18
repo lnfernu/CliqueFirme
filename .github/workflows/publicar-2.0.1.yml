@@ -1,0 +1,37 @@
+name: Publicar Clique Firme 2.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publicar-2.0.1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir pacote aprovado
+        run: |
+          set -eu
+          cd downloads
+          sha256sum -c CliqueFirme-2.0.1-Hotfix-Bandeja-Admin-Windows-x64.zip.sha256
+          unzip -t CliqueFirme-2.0.1-Hotfix-Bandeja-Admin-Windows-x64.zip
+          echo "04442cba54821562e3a7a7cef1b9bd4e48d2f945143028b79275373070c02cc0  CliqueFirme-2.0.1-Hotfix-Bandeja-Admin-Windows-x64.zip" | sha256sum -c -
+  publicar:
+    needs: validar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create v2.0.1 "downloads/CliqueFirme-2.0.1-Hotfix-Bandeja-Admin-Windows-x64.zip" "downloads/CliqueFirme-2.0.1-Hotfix-Bandeja-Admin-Windows-x64.zip.sha256" --target "$GITHUB_SHA" --latest --title "Clique Firme 2.0.1 — Precision Fusion" --notes "Filtro de cliques, proteção de arraste e estabilização Precision Fusion com calibração individual. O X oculta o painel na bandeja; o filtro exige administrador via UAC. Windows x64 portátil, com executáveis, fontes e testes. Dez suítes portáteis aprovadas e compilação cruzada; usuário relatou melhora em uso real. Validação formal independente em Windows e compatibilidade universal não comprovadas. Não altera DPI físico ou polling."

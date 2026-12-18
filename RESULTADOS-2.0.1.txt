@@ -1,0 +1,32 @@
+Base: Clique Firme 2.0 Precision Fusion. Hotfix 2.0.1, escopo bandeja/UAC.
+- WM_CLOSE separado de SAFETY_CLOSE; X e Alt+F4 ocultam janela.
+- Minimizacao e botao da bandeja compartilham a verificacao de presenca
+  do icone (NIM_MODIFY / NIM_ADD). Se falhar, painel permanece visivel.
+- Menu Sair e encerramento de seguranca mantidos; watchdog, Ctrl+Alt+F11
+  e fim de sessao nao foram desativados.
+- Manifesto RT_MANIFEST id 1 com requireAdministrator e uiAccess=false.
+  Consulta adicional TokenElevation impede inicio do filtro sem elevacao.
+- Lancador pequeno asInvoker usa ShellExecuteExW com verbo runas,
+  caminho absoluto do executavel vizinho, sem espera persistente.
+  Cancelar autorizacao nao inicia filtro, sem tentativa automatica.
+- HKCU Run aponta para o lancador apenas quando o usuario marca startup;
+  por causa da nova versao/caminho, reconfigure a opcao se ja a usava.
+  A inicializacao pede UAC, nao usa tarefa agendada ou bypass.
+- Motor e testes da 2.0 preservados.
+- Dez suites portateis C passaram com -Wall -Wextra -Werror.
+- Ambos os binarios compilados em PE32+ Windows x64, sem avisos;
+  -fanalyzer sem diagnosticos. Leitura independente dos recursos PE
+  confirmou os manifestos requireAdministrator/asInvoker e uiAccess=false.
+- SHA256 CliqueFirme.exe:
+  d7245c114c41c431928200e2730b70176d0b91f39976bba48045eab1807561a3
+- SHA256 CliqueFirmeLauncher.exe:
+  a4f46de7879d0200e2ce770cd3f9b310b0ad776b11087b65220be6196255eaab
+- Nao houve execucao Windows, teste real do UAC, bandeja, login ou mouse.
+  Nao se garante inicializacao em ambientes com politicas restritivas.
+- Referencia: Microsoft Learn, Application manifests e Administrator
+  Broker Model. 
+
+Relato posterior do usuario: app funcional, com melhora perceptivel;
+ao constitui teste controlado de latencia, DPI ou compatibilidade.
+Publicacao: mesmos binarios e fontes da entrega aprovada; somente
+a documentacao e a embalagem foram atualizadas.

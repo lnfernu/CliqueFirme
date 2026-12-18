@@ -60,8 +60,8 @@ static void fill(HDC dc,int x,int y,int rightEdge,int bottom,COLORREF color){
 }
 static void paintBackground(HWND w,HDC dc){
     RECT r;GetClientRect(w,&r);FillRect(dc,&r,brush(dc,canvas));
-    fill(dc,20,62,448,372,surface);
-    fill(dc,20,62,24,372,accent);
+    fill(dc,20,62,448,392,surface);
+    fill(dc,20,62,24,392,accent);
 }
 static void paintAction(DRAWITEMSTRUCT *d){
     int primary=d->CtlID==APPLY;

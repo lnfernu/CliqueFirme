@@ -16,9 +16,9 @@ int main(void){
         assert(EDGE(b,1,110+gap-1,gap,0)==CF_REPEAT);
         assert(EDGE(b,1,110+gap+1,gap,0)==CF_BLOCK); /* same rejected press */
         assert(EDGE(b,0,110+gap+2,gap,0)==CF_BLOCK);
-        assert(EDGE(b,1,110+gap+3,gap,0)==CF_PASS);
-        assert(EDGE(other,1,110+gap+3,gap,0)==CF_PASS);
-        assert(EDGE(b,0,110+gap+4,gap,0)==CF_PASS);
+        assert(EDGE(b,1,110+burstLimit(gap)+3,gap,0)==CF_PASS);
+        assert(EDGE(other,1,110+burstLimit(gap)+3,gap,0)==CF_PASS);
+        assert(EDGE(b,0,110+burstLimit(gap)+4,gap,0)==CF_PASS);
         assert(other.down);n+=11;
         b=(Button){0};
         assert(EDGE(b,1,100,gap,1)==CF_PASS);b.dragging=1;
